@@ -10,21 +10,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CurrencyRupee
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.FactCheck
-import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.SupervisorAccount
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +53,7 @@ import com.educore.director.ui.components.DirectorPillBadge
 import com.educore.director.ui.components.DirectorTopHeader
 import com.educore.director.ui.theme.DirectorPalette
 import com.educore.director.ui.theme.LocalDirectorColors
+import kotlin.math.roundToInt
 
 @Composable
 fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
@@ -58,9 +64,10 @@ fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
     val schoolName = state.session.school.name.ifBlank { "Gurjar Public School" }
     val roleName = user.roleLabel.ifBlank { "Director" }
     val welcomeName = user.fullName.ifBlank { "Director" }
+    val sessionName = state.session.activeSession.name.ifBlank { "2026-27" }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Top Header: School Name, Role Name, and Welcome Message with Name
+        // Top Header: School Name, Role Name, and Welcome Message
         DirectorTopHeader(
             title = schoolName,
             subtitle = "Welcome, $welcomeName · $roleName",
@@ -72,62 +79,71 @@ fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // 1. Stylish Today's Present Staff & Teachers Card
-            DirectorCard(
-                modifier = Modifier.fillMaxWidth(),
-                padding = 12.dp,
-                onClick = { vm.openSubRoute(DirectorSubRoute.STAFF_ATTENDANCE) }
-            ) {
+            // 1. Compact Director Identity & Session Strip
+            DirectorCard(modifier = Modifier.fillMaxWidth(), padding = 10.dp) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    DirectorInitialsAvatar(name = welcomeName, size = 40.dp, photoUrl = user.avatarUrl)
+                    DirectorInitialsAvatar(name = welcomeName, size = 38.dp, photoUrl = user.avatarUrl)
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Today's Present Staff & Teachers",
-                            fontSize = 13.5.sp,
+                            text = welcomeName,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Teachers: ${kpis.totalTeachers} · Total Staff: ${kpis.totalStaff}",
+                            text = "$roleName · Session $sessionName",
                             fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     DirectorPillBadge(
-                        label = "${kpis.staffAttendancePct.toInt()}% Present",
-                        fgColor = d.presentFg,
-                        bgColor = d.presentBg
+                        label = "${kpis.totalTeachers} Teachers",
+                        fgColor = DirectorPalette.NavyPrimary,
+                        bgColor = DirectorPalette.RoyalBlue.copy(alpha = 0.10f)
                     )
-                }
-
-                Spacer(Modifier.height(8.dp))
-                val pct = (kpis.staffAttendancePct / 100.0).toFloat().coerceIn(0f, 1f)
-                LinearProgressIndicator(
-                    progress = { pct },
-                    color = d.presentFg,
-                    trackColor = d.mutedTileBg,
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50))
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatCol("Present", "${kpis.staffPresentToday}", d.presentFg)
-                    StatSep()
-                    StatCol("Away / Leave", "${kpis.staffAwayToday}", d.absentFg)
-                    StatSep()
-                    StatCol("Students Today", "${kpis.studentAttendancePct.toInt()}%", DirectorPalette.RoyalBlue)
                 }
             }
 
-            // 2. 3-Column Non-Scrollable Important Icons Grid (Matching Teacher App UI & Icons)
+            // 2. Dual Today's Present Cards (Students & Staff — same clean count + % + bar layout)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AttendanceOverviewCard(
+                    title = "Students Today",
+                    icon = Icons.Outlined.School,
+                    presentCount = kpis.studentsPresentToday,
+                    totalCount = kpis.totalStudents,
+                    pct = kpis.studentAttendancePct,
+                    subLabel = "Absent: ${kpis.studentsAbsentToday}",
+                    accentColor = DirectorPalette.RoyalBlue,
+                    pillBg = DirectorPalette.RoyalBlue.copy(alpha = 0.12f),
+                    onClick = { vm.openSubRoute(DirectorSubRoute.STUDENTS) },
+                    modifier = Modifier.weight(1f)
+                )
+                AttendanceOverviewCard(
+                    title = "Staff Today",
+                    icon = Icons.Outlined.SupervisorAccount,
+                    presentCount = kpis.staffPresentToday,
+                    totalCount = kpis.totalStaff,
+                    pct = kpis.staffAttendancePct,
+                    subLabel = "Away: ${kpis.staffAwayToday}",
+                    accentColor = d.presentFg,
+                    pillBg = d.presentBg,
+                    onClick = { vm.openSubRoute(DirectorSubRoute.STAFF_ATTENDANCE) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // 3. 3-Column Quick Actions Grid (Student icon removed; School Chat included)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DirectorDashboardTile(
@@ -138,17 +154,18 @@ fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
                         modifier = Modifier.weight(1f)
                     )
                     DirectorDashboardTile(
-                        title = "Students",
-                        icon = Icons.Outlined.Groups,
-                        iconTint = Color(0xFF0F766E),
-                        onClick = { vm.openSubRoute(DirectorSubRoute.STUDENTS) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    DirectorDashboardTile(
                         title = "Staff Att.",
                         icon = Icons.Outlined.HowToReg,
                         iconTint = DirectorPalette.NavyPrimary,
                         onClick = { vm.openSubRoute(DirectorSubRoute.STAFF_ATTENDANCE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    DirectorDashboardTile(
+                        title = "School Chat",
+                        icon = Icons.Outlined.Forum,
+                        iconTint = Color(0xFF0F766E),
+                        badgeCount = state.chatGroups.sumOf { it.unreadCount },
+                        onClick = { vm.openSubRoute(DirectorSubRoute.MESSAGES) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -202,22 +219,50 @@ fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
                 }
             }
 
-            // 3. Today's Fee & School Snapshot Card
-            DirectorCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp, onClick = { vm.openSubRoute(DirectorSubRoute.FEE_DEPOSIT) }) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            // 4. Today's Fee & Transport Snapshot Card
+            DirectorCard(
+                modifier = Modifier.fillMaxWidth(),
+                padding = 12.dp,
+                onClick = { vm.openSubRoute(DirectorSubRoute.FEE_DEPOSIT) }
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column {
-                        Text("Today's Fee Collection", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Rs ${kpis.feeToday.toInt()}", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = d.presentFg)
+                        Text("Today's Fee Collection", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "₹${kpis.feeToday.roundToInt()}",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = d.presentFg
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Pending Dues", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Rs ${kpis.pendingFees.toInt()}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = d.absentFg)
+                        Text("Pending Dues", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "₹${kpis.pendingFees.roundToInt()}",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = d.absentFg
+                        )
                     }
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = d.cardBorder)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Total Students: ${kpis.totalStudents}", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Buses Active: ${kpis.busesLive}/${kpis.totalBuses}", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Buses Live: ${kpis.busesLive}/${kpis.totalBuses}",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DirectorPalette.RoyalBlue
+                    )
+                    Text(
+                        "Pending Leaves: ${kpis.pendingLeaves}",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -225,14 +270,64 @@ fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
 }
 
 @Composable
-private fun StatCol(label: String, value: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = color)
-        Text(label, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun AttendanceOverviewCard(
+    title: String,
+    icon: ImageVector,
+    presentCount: Int,
+    totalCount: Int,
+    pct: Double,
+    subLabel: String,
+    accentColor: Color,
+    pillBg: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val d = LocalDirectorColors.current
+    val safePct = pct.coerceIn(0.0, 100.0)
+    DirectorCard(modifier = modifier, padding = 11.dp, onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Icon(icon, contentDescription = title, tint = accentColor, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = title,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            DirectorPillBadge(
+                label = "${safePct.roundToInt()}%",
+                fgColor = accentColor,
+                bgColor = pillBg
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "$presentCount / $totalCount",
+            fontSize = 17.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = accentColor
+        )
+        Spacer(Modifier.height(5.dp))
+        LinearProgressIndicator(
+            progress = { (safePct / 100.0).toFloat() },
+            color = accentColor,
+            trackColor = d.mutedTileBg,
+            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50))
+        )
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = subLabel,
+            fontSize = 10.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
-}
-
-@Composable
-private fun StatSep() {
-    Box(modifier = Modifier.width(1.dp).height(22.dp).background(LocalDirectorColors.current.cardBorder))
 }
