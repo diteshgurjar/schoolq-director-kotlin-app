@@ -1,0 +1,2 @@
+-keep class com.educore.director.** { *; }
+-keep class com.educore.core.** { *; }
