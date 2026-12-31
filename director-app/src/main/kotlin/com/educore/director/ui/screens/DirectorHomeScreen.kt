@@ -165,7 +165,7 @@ fun DirectorHomeScreen(state: DirectorUiState, vm: DirectorViewModel) {
                         icon = Icons.Outlined.Forum,
                         iconTint = Color(0xFF0F766E),
                         badgeCount = state.chatGroups.sumOf { it.unreadCount },
-                        onClick = { vm.openSubRoute(DirectorSubRoute.MESSAGES) },
+                        onClick = { vm.selectTab(DirectorTab.MESSAGES) },
                         modifier = Modifier.weight(1f)
                     )
                 }
