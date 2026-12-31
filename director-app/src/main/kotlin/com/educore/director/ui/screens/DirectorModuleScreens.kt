@@ -641,7 +641,7 @@ fun DirectorNoticesScreen(state: DirectorUiState, vm: DirectorViewModel, onBack:
             }
         )
         Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DirectorSegmentedTabs(listOf("Notices (${state.notices.size})", "Alerts (${state.notifications.size})"), tab) { tab = it }
+            DirectorSegmentedTabs(listOf("Notices (${state.notices.size})", "Alerts (${state.notifications.size})"), tab, onSelect = { tab = it })
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tab == 0) {
                     items(state.notices, key = { it.id }) { n ->
@@ -751,8 +751,9 @@ fun DirectorMessagesScreen(state: DirectorUiState, vm: DirectorViewModel) {
             Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 DirectorSegmentedTabs(
                     listOf("Groups (${state.chatGroups.size})", "Staff & Direct (${state.directPeers.size})"),
-                    tab
-                ) { tab = it }
+                    tab,
+                    onSelect = { tab = it }
+                )
 
                 if (tab == 0) {
                     LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -306,6 +306,7 @@ class DirectorRepository(private val api: ApiClient) {
                 id = n.optIntSafe("id"),
                 title = n.optStr("title"),
                 body = n.optStr("body"),
+                category = n.optStr("category", "general"),
                 isRead = n.optBoolSafe("is_read"),
                 createdAt = n.optStr("created_at")
             )

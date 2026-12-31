@@ -95,7 +95,7 @@ class DirectorViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<DirectorUiState> = _uiState.asStateFlow()
 
     init {
-        tokenStore.restoreSession()?.let { restored ->
+        tokenStore.loadSessionSnapshot()?.let { restored ->
             if (restored.isAuthenticated) {
                 _uiState.update { it.copy(session = restored) }
                 refreshDashboard()
@@ -121,7 +121,8 @@ class DirectorViewModel(application: Application) : AndroidViewModel(application
             when (val r = repo.loginWithPassword(DEFAULT_SERVER_URL, identifier.trim(), password)) {
                 is ApiResult.Failure -> _uiState.update { it.copy(isLoading = false, errorMessage = r.message) }
                 is ApiResult.Success -> {
-                    tokenStore.saveSession(r.data, rememberMe = true, rememberedIdentifier = identifier.trim())
+                    tokenStore.saveSessionSnapshot(r.data)
+                    tokenStore.saveRememberedLogin(true, identifier.trim())
                     _uiState.update { it.copy(isLoading = false, session = r.data) }
                     refreshDashboard()
                 }
